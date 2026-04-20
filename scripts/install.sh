@@ -42,12 +42,12 @@ echo "Installing ConAir Daemon..."
 # Create daemon directory
 mkdir -p "$DAEMON_DIR"
 
-# Copy daemon script
-cp "$PROJECT_ROOT/ConAirDaemon/src/conair_daemon.swift" "$DAEMON_DIR/"
+# Compile daemon to binary
+swiftc "$PROJECT_ROOT/ConAirDaemon/src/conair_daemon.swift" -o "$DAEMON_DIR/conair_daemon" -O
 if [ $? -eq 0 ]; then
-    echo -e "${GREEN}✅ ConAir Daemon installed!${NC}"
+    echo -e "${GREEN}✅ ConAir Daemon compiled and installed!${NC}"
 else
-    echo -e "${RED}❌ Failed to install ConAir Daemon${NC}"
+    echo -e "${RED}❌ Failed to compile ConAir Daemon${NC}"
     exit 1
 fi
 
@@ -63,8 +63,7 @@ cat > "$LAUNCH_AGENTS_DIR/com.conair.mic.daemon.plist" << EOL
     <string>com.conair.mic.daemon</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/bin/swift</string>
-        <string>$DAEMON_DIR/conair_daemon.swift</string>
+        <string>$DAEMON_DIR/conair_daemon</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
@@ -97,6 +96,9 @@ fi
 
 # Copy the built app to Applications
 cp -R "build/Build/Products/Release/ConAir.app" "/Applications/ConAir.app"
+
+# Clear quarantine flag so Gatekeeper doesn't block unsigned app
+xattr -cr "/Applications/ConAir.app"
 
 # Register with Launch Services
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/ConAir.app"
