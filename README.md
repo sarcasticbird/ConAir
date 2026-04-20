@@ -1,87 +1,80 @@
 # ConAir
 
-ConAir is a macOS utility that automatically mutes/unmutes your microphone in any app when you click the AirPods. It consists of two main components:
+ConAir is a macOS utility that automatically mutes/unmutes your microphone in any app when you click the AirPods button. It consists of two components:
 
 1. A background daemon that monitors system logs for AirPods microphone button events
-2. A macOS widget that provides a visual indicator of the microphone state and that is also clickable
+2. A floating status bar that shows mic state and supports click-to-toggle
 
 ## Prerequisites
 
-- macOS 12.0 or later
-- Xcode 14.0 or later (for building)
-- AirPods or other compatible Apple audio devices
+- macOS 15.0 or later
+- Xcode 16.0 or later (for building from source)
+- AirPods or compatible Apple audio device
 
 ## Installation
 
-The installation process is now simplified with a single install script that handles both the daemon and widget installation:
-
 ```bash
-# Make the install script executable
-chmod +x scripts/install.sh
-
-# Run the installer
+git clone git@github.com:sarcasticbird/ConAir.git
+cd ConAir
 ./scripts/install.sh
 ```
 
-This will:
-- Remove any previous installation
-- Install and start the ConAir daemon
-- Build and install the ConAir widget
-- Launch the widget automatically
-- Configure everything to start automatically on login
+The install script will:
+- Compile the ConAir daemon
+- Build the ConAir widget app
+- Install both to their correct locations
+- Configure the daemon to start automatically on login
+- Launch the widget
 
-The installer will provide feedback during the process and let you know when it's complete.
+### Gatekeeper Notice
+
+Since ConAir is not notarized, macOS will quarantine it on first run. After installation, if the app won't open:
+
+```bash
+xattr -cr /Applications/ConAir.app
+```
+
+Or: right-click the app in Finder → Open → click "Open" in the dialog.
 
 ## Usage
 
-Once installed, ConAir will automatically:
-- Monitor your AirPods microphone button clicks
-- Toggle the microphone mute state when the button is clicked
-- Display the current microphone state in the widget
+Once installed, ConAir runs automatically:
+- The daemon detects AirPods button presses and sends a notification
+- The widget toggles mic mute state and updates the visual indicator
+- Click the widget bar to manually toggle mute
 
-### Widget Features
+### Widget
 
-The widget provides:
-- Visual indicator of microphone mute state
-- Quick access to mute/unmute controls
-- Real-time status updates
+- **Red bar** — microphone is muted
+- **Green bar** — microphone is active
+- Drag to reposition, click to toggle
 
-### Troubleshooting
+### Logs
 
-If you encounter any issues:
-
-1. Check the daemon logs:
 ```bash
 cat ~/.conair_daemon/conair_daemon.log
 ```
 
-2. Try reinstalling:
+## Uninstallation
+
 ```bash
-./scripts/install.sh
-```
-
-3. Ensure your AirPods are properly connected and recognized by macOS
-
-## Manual Uninstallation
-
-While the installer will handle removing old versions automatically, you can manually uninstall ConAir by:
-
-1. Stop and remove the daemon:
-```bash
+# Stop and remove daemon
 launchctl unload ~/Library/LaunchAgents/com.conair.mic.daemon.plist
 rm ~/Library/LaunchAgents/com.conair.mic.daemon.plist
 rm -rf ~/.conair_daemon
+
+# Remove widget
+killall "ConAir" 2>/dev/null || true
+rm -rf /Applications/ConAir.app
 ```
 
-2. Remove the widget:
-```bash
-killall "ConAir" 2>/dev/null || true
-rm -rf "/Applications/ConAir.app"
-```
+## How It Works
+
+The daemon monitors macOS system logs for `input mute candidate` events from `com.apple.coreaudio`. When detected, it posts a Darwin notification (`ConAirButtonPressed`). The widget listens for that notification and toggles the input device mute state via CoreAudio.
 
 ## License
 
-MIT License
+MIT — see LICENSE section below.
 
 Copyright (c) 2024 ConAir Contributors
 
@@ -102,13 +95,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-## Contributing
-
-keep the vibes strong
-
-## Build Notes
-
-The built app will be located at:
-```
-ConAirWidget/build/Build/Products/Release/ConAirWidget.app 
