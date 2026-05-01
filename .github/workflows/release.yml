@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Build release
+        run: BUILD_CONFIG=release ./scripts/build.sh
+
+      - name: Create zip
+        run: |
+          cd .build
+          zip -r "../ConAir-${GITHUB_REF_NAME}-arm64.zip" ConAir.app
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
+        with:
+          files: "ConAir-${{ github.ref_name }}-arm64.zip"
+          generate_release_notes: true
+          append_body: true
+          body: |
+            ## Installation
+
+            1. Download `ConAir-${{ github.ref_name }}-arm64.zip` below
+            2. Unzip and drag `ConAir.app` to `/Applications`
+            3. **Clear the quarantine flag** (required — the app is not notarized):
+               ```bash
+               xattr -cr /Applications/ConAir.app
+               ```
+               Without this, macOS will block the app with _"ConAir Not Opened"_.
+            4. Install the daemon (required for AirPods button detection):
+               ```bash
+               git clone git@github.com:sarcasticbird/ConAir.git
+               cd ConAir
+               ./scripts/install.sh
+               ```
+
+            ---

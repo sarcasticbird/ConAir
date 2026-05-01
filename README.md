@@ -8,10 +8,24 @@ ConAir is a macOS utility that automatically mutes/unmutes your microphone in an
 ## Prerequisites
 
 - macOS 15.0 or later
-- Xcode 16.0 or later (for building from source)
+- Xcode Command Line Tools (`xcode-select --install`)
 - AirPods or compatible Apple audio device
 
+Full Xcode is **not** required.
+
 ## Installation
+
+### Option A: Download a release
+
+Download the latest `ConAir-vX.Y.Z-arm64.zip` from [Releases](https://github.com/sarcasticbird/ConAir/releases), unzip, and move `ConAir.app` to `/Applications`. Then install the daemon:
+
+```bash
+git clone git@github.com:sarcasticbird/ConAir.git
+cd ConAir
+./scripts/install.sh
+```
+
+### Option B: Build from source
 
 ```bash
 git clone git@github.com:sarcasticbird/ConAir.git
@@ -21,7 +35,7 @@ cd ConAir
 
 The install script will:
 - Compile the ConAir daemon
-- Build the ConAir widget app
+- Build the ConAir widget app via `swift build`
 - Install both to their correct locations
 - Configure the daemon to start automatically on login
 - Launch the widget
