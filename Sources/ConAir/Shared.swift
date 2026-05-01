@@ -1,6 +1,7 @@
 import Cocoa
 import SwiftUI
 
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     var micStatus = MicStatusManager.shared
 
@@ -9,12 +10,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+@MainActor
 class MicStatusManager: ObservableObject {
     static let shared = MicStatusManager()
     @Published var isMuted: Bool = false
     private var lastToggleTime: Date = Date.distantPast
-    
-    init() {
+
+    private init() {
         refreshMicState() // Get correct mic state at launch
         listenForConAirDaemon()
     }
@@ -22,27 +24,19 @@ class MicStatusManager: ObservableObject {
     func toggleMic() {
         let now = Date()
         if now.timeIntervalSince(lastToggleTime) > 0.3 {
-            let newMuteState = CoreAudioManager.shared.toggleMute()
-            DispatchQueue.main.async {
-                self.isMuted = newMuteState
-                self.objectWillChange.send()
-            }
+            isMuted = CoreAudioManager.shared.toggleMute()
             lastToggleTime = now
         }
     }
 
     func refreshMicState() {
-        let muted = CoreAudioManager.shared.isMuted()
-        DispatchQueue.main.async {
-            self.isMuted = muted
-            self.objectWillChange.send()
-        }
+        isMuted = CoreAudioManager.shared.isMuted()
     }
     
-    private func listenForConAirDaemon() {
+    private nonisolated func listenForConAirDaemon() {
         let callback: CFNotificationCallback = { _, observer, _, _, _ in
             let manager = Unmanaged<MicStatusManager>.fromOpaque(observer!).takeUnretainedValue()
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 manager.toggleMic()
             }
         }

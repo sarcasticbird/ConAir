@@ -1,7 +1,7 @@
 import Foundation
 import CoreAudio
 
-class CoreAudioManager {
+final class CoreAudioManager: @unchecked Sendable {
     static let shared = CoreAudioManager()
 
     private init() {}
